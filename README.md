@@ -2,7 +2,7 @@
 
 Collaborative project management dashboard. A working demo of Liat Inbar's UX/UI case study.
 
-**Try it:** https://inbarliat4-stack.github.io/layers/
+**Try it:** https://liatinbar.github.io/layers/
 
 Dashboard, projects, project page (overview, tasks, files, team, insights), tasks with priority and status filters, inbox, chat, schedule and notes. Charts are drawn from the live task data. Everything is stored in the browser.
 
