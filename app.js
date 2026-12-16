@@ -282,7 +282,7 @@
           <a class="kpi" href="#/tasks"><div style="display:flex;justify-content:space-between"><div class="s" style="line-height:1.6">${c.n} <b>New</b><br>${c.p} <b>In process</b><br>${c.d} <b>Completed</b><br>${c.o} <b style="color:var(--late)">Overdue</b></div><div style="text-align:right"><div class="n">${S.tasks.length}</div><div class="l">Tasks</div></div></div></a>
           <a class="kpi" href="#/project/pg/insights"><div class="s"><span style="font-size:14px;color:var(--ink)">$36K</span> / <span style="font-size:14px;color:var(--ink)">$44K</span> target per month</div><div class="bar" style="width:82%"></div><div class="l" style="text-align:center;margin:8px 0">Resources</div><div class="s"><span class="up">↑ 18%</span> vs last month</div></a>
         </div></div></section>
-        <section class="card"><div class="card-h"><span class="t">${I.proj}Your recent projects</span><a class="more" href="#/projects">More projects ${I.right}</a></div><div class="card-b">${projCards("", true)}</div></section>
+        <section class="card"><div class="card-h"><span class="t">${I.proj}Your recent projects</span><a class="more" href="#/projects"><span>More<span class="desk-only"> projects</span></span> ${I.right}</a></div><div class="card-b">${projCards("", true)}</div></section>
       </div>
       <section class="card" id="sched-card">${schedule()}</section></div>
       <section class="card"><div class="card-h"><span class="t">${I.check}Tasks</span><a class="more" href="#/tasks">All tasks ${I.right}</a></div><div class="card-b" style="display:grid;gap:10px">${filters()}${taskTable(applyFilters(mine.filter((t) => !t.done)).slice(0, 6))}</div></section>
@@ -290,7 +290,7 @@
     </div>`;
   };
   V.projects = () => `${top("Projects Overview")}<div class="wrap">
-      <section class="card"><div class="card-h"><span class="t">${I.proj}Your recent projects</span><button class="btn btn-ghost btn-sm" data-act="new-project">${I.plus}New project</button></div><div class="card-b">${projCards("big", true)}</div></section>
+      <section class="card"><div class="card-h"><span class="t">${I.proj}Your recent projects</span><button class="btn btn-ghost btn-sm" data-act="new-project">${I.plus}<span>New<span class="desk-only"> project</span></span></button></div><div class="card-b">${projCards("big", true)}</div></section>
       <section class="card"><div class="card-h"><span class="t">${I.check}Tasks</span><a class="more" href="#/tasks">All tasks ${I.right}</a></div><div class="card-b" style="display:grid;gap:10px">${filters()}${taskTable(applyFilters(S.tasks.filter((t) => !t.done)).slice(0, 5))}</div></section>
       <div class="two">
         <section class="card"><div class="card-h"><span class="t">${I.notes}Project Files</span><a class="more" href="#/project/pg/files">Open ${I.right}</a></div><div class="card-b"><div class="docs">${S.files.slice(0, 6).map(docIcon).join("")}</div></div></section>
@@ -422,11 +422,24 @@
   }
   const REPLIES = ["On it!", "Sounds good 👍", "Let's discuss at the stand-up", "Thanks, Maya!", "Sending it over in 5 min", "Great, I'll update the task"];
 
+  /* phones: cards on the long overview pages can be folded; the choice is remembered */
+  function foldable() {
+    const [name = "dashboard", , sub] = location.hash.replace(/^#\/?/, "").split("/");
+    if (!["dashboard", "projects"].includes(name) && !(name === "project" && !sub)) return;
+    document.querySelectorAll("#main .card").forEach((c) => {
+      const h = c.querySelector(":scope > .card-h"), t = h && h.querySelector(".t"); if (!t || h.querySelector(".fold")) return;
+      const label = t.textContent.trim(), key = `${name}:${label}`, shut = !!(S.fold && S.fold[key]);
+      c.classList.toggle("folded", shut); c.dataset.fold = key; t.dataset.act = "fold";
+      h.insertAdjacentHTML("beforeend", `<button class="icon-btn fold phone-only" data-act="fold" aria-expanded="${!shut}" aria-label="Show ${esc(label)}">${I.down}</button>`);
+    });
+  }
+
   /* =================== router =================== */
   function route() {
     const [name = "dashboard", a, b] = location.hash.replace(/^#\/?/, "").split("/");
     const fn = V[name] || V.dashboard;
     $("#main").innerHTML = fn(a, b);
+    foldable();
     side(); rail();
     $("#main").scrollTop = 0;
     const on = $('#main .seg [aria-pressed="true"]'); // keep the chosen tab visible when tabs scroll sideways
@@ -465,6 +478,12 @@
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     switch (act) {
       case "close": closeModal(); break;
+      case "fold": {
+        if (!PHONE.matches) break;
+        const c = el.closest(".card"), shut = c.classList.toggle("folded");
+        S.fold = { ...S.fold, [c.dataset.fold]: shut }; save();
+        c.querySelector(".fold").setAttribute("aria-expanded", !shut); break;
+      }
       case "nav": nav(!$("#shell").classList.contains("nav-open")); break;
       case "go": go(el.dataset.h); break;
       case "collapse": if (COMPACT.matches) UI.menuOpen = !UI.menuOpen; else { S.collapsed = !S.collapsed; save(); } side(); break;
@@ -539,7 +558,7 @@
       case "del-note": S.notes = S.notes.filter((n) => n.id !== id); save(); drawer(); break;
     }
   });
-  function refreshSchedule() { const c = $("#sched-card"); if (c) c.innerHTML = schedule(); const d = $("#sched-drawer"); if (d) d.innerHTML = schedule(); }
+  function refreshSchedule() { const c = $("#sched-card"); if (c) { c.innerHTML = schedule(); foldable(); } const d = $("#sched-drawer"); if (d) d.innerHTML = schedule(); }
 
   document.addEventListener("submit", (e) => {
     const f = e.target.closest("form[data-form]"); if (!f) return; e.preventDefault();

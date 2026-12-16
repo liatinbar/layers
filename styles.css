@@ -457,7 +457,12 @@ img { display: block; }
   .card { border-radius: 8px; overflow: hidden; }
   .card-h { min-height: 46px; padding: 6px 12px; }
   .card-b { padding: 12px; }
-  .more { min-height: 34px; }
+  .more { min-height: 34px; white-space: nowrap; }
+  .card[data-fold] .card-h { gap: 4px; padding-right: 4px; }
+  .card[data-fold] .t { flex: 1; min-width: 0; min-height: 40px; }
+  .fold svg { transition: transform .2s; }
+  .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .folded > .card-b { display: none; }
   .btn-sm { height: 36px; }
 
   /* dashboard */
