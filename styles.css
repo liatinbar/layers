@@ -73,7 +73,7 @@ img { display: block; }
 .collapsed .side-foot .btn, .collapsed .create-row .btn { padding: 0 10px; }
 
 /* ---------- main ---------- */
-.main { overflow-y: auto; min-width: 0; scrollbar-width: thin; }
+.main { position: relative; /* keeps hidden labels inside the scroll area */ overflow-y: auto; min-width: 0; scrollbar-width: thin; }
 .top { position: sticky; top: 0; z-index: 5; background: #fff; display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 22px 0 24px; border-bottom: 1px solid #f0f0f4; }
 .top h1 { font: 600 22px/1 var(--f-head); margin: 0; color: #111; }
 .top-r { display: flex; align-items: center; gap: 16px; }
@@ -381,7 +381,7 @@ img { display: block; }
 
 
 /* =================== phone layout =================== */
-.phone-only, .tabbar, .nav-scrim { display: none !important; }
+.phone-only, .more-end, .tabbar, .nav-scrim { display: none !important; }
 
 /* small desktop windows and tablets: icon menu, Schedule/Notes bar always stays.
    Opening the menu lays it over the page instead of squeezing it. */
@@ -460,6 +460,8 @@ img { display: block; }
   .more { min-height: 34px; white-space: nowrap; }
   .card[data-fold] .card-h { gap: 4px; padding-right: 4px; }
   .card[data-fold] .t { flex: 1; min-width: 0; min-height: 40px; }
+  .more-end { display: flex !important; justify-content: center; width: 100%; min-height: 44px; margin-bottom: -8px; color: var(--pri); font-size: 14px; font-weight: 500; }
+  .more-end svg { width: 16px; height: 16px; }
   .fold svg { transition: transform .2s; }
   .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
   .folded > .card-b { display: none !important; } /* some cards set display inline */
@@ -566,7 +568,6 @@ img { display: block; }
   .drawer, .chat { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; z-index: 48; }
   .drawer { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   .drawer-b .card-h { display: none; }
-  .chat { height: 100dvh; bottom: auto; }
   .dots3 { display: none; }
   .chat-row { padding: 12px 14px; } .chat-row b { font-size: 15px; } .chat-row span { font-size: 13.5px; }
   .msg { font-size: 15px; } .msg small { font-size: 11px; }
@@ -574,7 +575,7 @@ img { display: block; }
   .chat-in input { min-width: 0; height: 42px; } .chat-in .btn { height: 42px; width: 46px; padding: 0; }
 
   /* dialogs and the Create menu come up from the bottom */
-  .modal { left: 0; right: 0; top: auto; bottom: 0; width: auto; transform: none; max-height: 90dvh; border-radius: 16px 16px 0 0; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); animation-name: sheet; outline: 0; }
+  .modal { left: 0; right: 0; top: auto; bottom: 0; width: auto; transform: none; max-height: 90%; border-radius: 16px 16px 0 0; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); animation-name: sheet; outline: 0; }
   .modal .m-acts .btn { height: 44px; }
   .row2 > * { min-width: 0; }
   .fld input, .fld select { height: 44px; min-width: 0; width: 100%; }
@@ -585,3 +586,6 @@ img { display: block; }
   input, select, textarea { font-size: 16px !important; }
   @keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
 }
+
+/* shown inside the portfolio frame: fill the frame exactly (see app.js) */
+.embedded .shell { height: 100%; min-height: 0; }

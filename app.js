@@ -10,6 +10,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const go = (h) => { location.hash = h; };
   const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  // iPhone sizes vh/dvh inside an iframe by the real screen, not the frame: styles.css uses % there instead
+  if (window.self !== window.top) document.documentElement.classList.add("embedded");
   const PHONE = matchMedia("(max-width: 600px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse)"); // same breakpoints as styles.css
   const COMPACT = matchMedia("(max-width: 900px)");
   const isCollapsed = () => PHONE.matches ? false : COMPACT.matches ? !UI.menuOpen : !!S.collapsed;
@@ -282,7 +284,7 @@
           <a class="kpi" href="#/tasks"><div style="display:flex;justify-content:space-between"><div class="s" style="line-height:1.6">${c.n} <b>New</b><br>${c.p} <b>In process</b><br>${c.d} <b>Completed</b><br>${c.o} <b style="color:var(--late)">Overdue</b></div><div style="text-align:right"><div class="n">${S.tasks.length}</div><div class="l">Tasks</div></div></div></a>
           <a class="kpi" href="#/project/pg/insights"><div class="s"><span style="font-size:14px;color:var(--ink)">$36K</span> / <span style="font-size:14px;color:var(--ink)">$44K</span> target per month</div><div class="bar" style="width:82%"></div><div class="l" style="text-align:center;margin:8px 0">Resources</div><div class="s"><span class="up">↑ 18%</span> vs last month</div></a>
         </div></div></section>
-        <section class="card"><div class="card-h"><span class="t">${I.proj}Your recent projects</span><a class="more" href="#/projects"><span>More<span class="desk-only"> projects</span></span> ${I.right}</a></div><div class="card-b">${projCards("", true)}</div></section>
+        <section class="card"><div class="card-h"><span class="t">${I.proj}Recent projects</span><a class="more" href="#/projects">More projects ${I.right}</a></div><div class="card-b">${projCards("", true)}</div></section>
       </div>
       <section class="card" id="sched-card">${schedule()}</section></div>
       <section class="card"><div class="card-h"><span class="t">${I.check}Tasks</span><a class="more" href="#/tasks">All tasks ${I.right}</a></div><div class="card-b" style="display:grid;gap:10px">${filters()}${taskTable(applyFilters(mine.filter((t) => !t.done)).slice(0, 6))}</div></section>
@@ -290,7 +292,7 @@
     </div>`;
   };
   V.projects = () => `${top("Projects Overview")}<div class="wrap">
-      <section class="card"><div class="card-h"><span class="t">${I.proj}Your recent projects</span><button class="btn btn-ghost btn-sm" data-act="new-project">${I.plus}<span>New<span class="desk-only"> project</span></span></button></div><div class="card-b">${projCards("big", true)}</div></section>
+      <section class="card"><div class="card-h"><span class="t">${I.proj}Recent projects</span><button class="btn btn-ghost btn-sm" data-act="new-project">${I.plus}<span>New<span class="desk-only"> project</span></span></button></div><div class="card-b">${projCards("big", true)}</div></section>
       <section class="card"><div class="card-h"><span class="t">${I.check}Tasks</span><a class="more" href="#/tasks">All tasks ${I.right}</a></div><div class="card-b" style="display:grid;gap:10px">${filters()}${taskTable(applyFilters(S.tasks.filter((t) => !t.done)).slice(0, 5))}</div></section>
       <div class="two">
         <section class="card"><div class="card-h"><span class="t">${I.notes}Project Files</span><a class="more" href="#/project/pg/files">Open ${I.right}</a></div><div class="card-b"><div class="docs">${S.files.slice(0, 6).map(docIcon).join("")}</div></div></section>
@@ -429,6 +431,8 @@
       const h = c.querySelector(":scope > .card-h"), t = h && h.querySelector(".t"); if (!t || h.querySelector(".fold")) return;
       const label = t.textContent.trim(), key = `${name}${sub ? "/" + sub : ""}:${label}`, shut = !!(S.fold && S.fold[key]);
       c.classList.toggle("folded", shut); c.dataset.fold = key; t.dataset.act = "fold";
+      const link = h.querySelector(".more:has(svg)"); // "All tasks ›" sits under the content on phones, away from the fold arrow
+      if (link) { const l = link.cloneNode(true); l.classList.add("more-end"); link.classList.add("desk-only"); c.querySelector(":scope > .card-b").append(l); }
       h.insertAdjacentHTML("beforeend", `<button class="icon-btn fold phone-only" data-act="fold" aria-expanded="${!shut}" aria-label="Show ${esc(label)}">${I.down}</button>`);
     });
   }
