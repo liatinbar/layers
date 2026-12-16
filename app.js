@@ -10,6 +10,9 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const go = (h) => { location.hash = h; };
   const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const PHONE = matchMedia("(max-width: 600px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse)"); // same breakpoints as styles.css
+  const COMPACT = matchMedia("(max-width: 900px)");
+  const isCollapsed = () => PHONE.matches ? false : COMPACT.matches ? !UI.menuOpen : !!S.collapsed;
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -41,6 +44,7 @@
     cal: ic('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h8"/>'),
     notes: ic('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5V6h6V3.5M8.5 10.5h7M8.5 14h7M8.5 17.5h4"/>'),
     doc: '<svg viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h24l10 10v34H3z"/><path d="M27 3v10h10M10 22h20M10 29h20M10 36h20"/></svg>',
+    menu: ic('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     x: ic('<path d="M6 6l12 12M18 6 6 18"/>', 20),
     star: ic('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/>', 18),
     trash: ic('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', 18),
@@ -157,7 +161,7 @@
   }
   let UNDO = null;
   const ov = $("#overlay");
-  function modal(html) { ov.innerHTML = `<div class="scrim" data-act="close"></div><div class="modal" role="dialog" aria-modal="true"><button class="icon-btn x" data-act="close" aria-label="Close">${I.x}</button>${html}</div>`; const f = ov.querySelector(".modal input, .modal select, .modal textarea, .modal .pick button"); f && f.focus(); }
+  function modal(html) { ov.innerHTML = `<div class="scrim" data-act="close"></div><div class="modal" role="dialog" aria-modal="true"><button class="icon-btn x" data-act="close" aria-label="Close">${I.x}</button>${html}</div>`; const f = ov.querySelector(".modal input, .modal select, .modal textarea, .modal .pick button"); if (PHONE.matches) { const d = ov.querySelector(".modal"); d.tabIndex = -1; d.focus(); } else f && f.focus(); } // phones: no keyboard until a field is tapped
   const closeModal = () => { ov.innerHTML = ""; };
 
   /* =================== sidebar =================== */
@@ -166,7 +170,7 @@
     const a = (h, icon, label, extra = "", match = h) => `<a href="#/${h}" ${cur[0] === match && !(match === "project" && cur[1] !== h.split("/")[1]) ? 'aria-current="page"' : ""} title="${label}">${icon}<span class="lbl">${label}</span>${extra}</a>`;
     const grp = (k, icon, label, items) => `<button class="${UI.open[k] ? "open" : ""}" data-act="grp" data-k="${k}" aria-expanded="${UI.open[k]}" title="${label}">${icon}<span class="lbl">${label}</span>${`<span class="chev">${I.down}</span>`}</button>${UI.open[k] ? `<div class="sub">${items}</div>` : ""}`;
     $("#side").innerHTML = `
-      <button class="collapse" data-act="collapse" aria-label="${S.collapsed ? "Expand" : "Collapse"} menu">${I.left}</button>
+      <button class="collapse" data-act="collapse" aria-label="${isCollapsed() ? "Expand" : "Collapse"} menu">${I.left}</button>
       <a class="brand" href="#/dashboard"><img src="assets/icon.svg" alt=""><span>Layers</span></a>
       <div class="create-row"><button class="icon-btn" data-act="settings" aria-label="Settings">${I.gear}</button><button class="btn btn-pri" data-act="create">${I.plus}<span class="btn-txt">Create</span></button></div>
       <nav class="nav" aria-label="Main">
@@ -181,14 +185,26 @@
         ${grp("insights", I.ins, "Insights", PROJECTS.map((p) => `<a href="#/project/${p.id}/insights"><i style="background:${p.g}"></i>${p.name}</a>`).join(""))}
         <a href="#/clients" ${cur[0] === "clients" ? 'aria-current="page"' : ""} title="Clients">${I.client}<span class="lbl">Clients</span></a>
       </nav>
+      <nav class="nav phone-only" aria-label="Tools">
+        <button data-act="drawer" data-k="schedule">${I.cal}<span class="lbl">Schedule</span></button>
+        <button data-act="drawer" data-k="notes">${I.notes}<span class="lbl">Notes</span></button>
+        <button data-act="help">${I.help}<span class="lbl">Help</span></button>
+      </nav>
       <div class="nav-gap" style="max-height:60px"></div>
       <div class="side-foot"><span class="me">${av(ME).replace('class="av "', 'class="av" style="width:100%;height:100%;box-shadow:none"')}</span><button class="btn btn-pri" data-act="chat">${I.chat}<span>Chat</span></button></div>`;
-    $("#shell").classList.toggle("collapsed", !!S.collapsed);
+    $("#shell").classList.toggle("collapsed", isCollapsed());
+    $("#shell").classList.toggle("compact", COMPACT.matches && !PHONE.matches);
+    const tab = (h, icon, label, n = 0) => `<a href="#/${h}" ${cur[0] === h ? 'aria-current="page"' : ""}>${icon}<span>${label}</span>${n ? `<em>${n}<span class="sr"> unread</span></em>` : ""}</a>`;
+    $("#tabbar").innerHTML = `${tab("dashboard", I.dash, "Home")}${tab("tasks", I.check, "Tasks")}<button class="tab-add" data-act="create" aria-label="Create">${I.plus}</button>${tab("inbox", I.bell, "Inbox", unreadMail())}<button data-act="nav" aria-expanded="${$("#shell").classList.contains("nav-open")}" aria-controls="side">${I.menu}<span>Menu</span></button>`;
+  }
+  function nav(open) {
+    $("#shell").classList.toggle("nav-open", open);
+    $('#tabbar [data-act="nav"]')?.setAttribute("aria-expanded", open);
   }
   function rail() {
     $("#rail").innerHTML = `<button class="icon-btn" data-act="drawer" data-k="schedule" aria-label="Schedule" aria-pressed="${UI.drawer === "schedule"}" title="Schedule">${I.cal}</button><button class="icon-btn" data-act="drawer" data-k="notes" aria-label="Notes" aria-pressed="${UI.drawer === "notes"}" title="Notes">${I.notes}</button>`;
   }
-  const top = (title) => `<header class="top"><h1>${title}</h1><div class="top-r"><button class="btn btn-pri" data-act="help">${I.help}Help</button><button class="space" data-act="space" aria-haspopup="menu">${esc(S.space)} ${I.down}</button></div></header>`;
+  const top = (title) => `<header class="top"><a class="top-logo phone-only" href="#/dashboard" aria-label="Layers home"><img src="assets/icon.svg" alt=""></a><h1>${title}</h1><div class="top-r"><button class="btn btn-pri desk-only" data-act="help">${I.help}Help</button><button class="space" data-act="space" aria-haspopup="menu"><span>${esc(S.space)}</span> ${I.down}</button><button class="icon-btn top-chat phone-only ${S.chats.some((c) => c.unread) ? "dot" : ""}" data-act="chat" aria-label="Chat">${I.chat}</button></div></header>`;
 
   /* =================== shared blocks =================== */
   function taskTable(list, { project = true } = {}) {
@@ -196,12 +212,12 @@
     return `<table class="tbl"><thead><tr><th class="ck"><span class="sr">Done</span></th><th>Task</th>${project ? '<th class="opt">Project</th>' : ""}<th>Assignee</th><th>Due date</th><th>Priority</th><th>Status</th><th class="opt">Comment</th></tr></thead><tbody>
       ${list.map((t) => { const st = status(t); return `<tr class="row" data-act="task" data-id="${t.id}">
         <td class="ck"><button class="chk ${t.done ? "on" : ""}" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? "Reopen" : "Complete"} ${esc(t.title)}">${t.done ? I.tick : ""}</button></td>
-        <td class="${t.done ? "done-t" : ""}">${esc(t.title)}</td>
-        ${project ? `<td class="opt">${esc(proj(t.project).name)}</td>` : ""}
-        <td>${esc(person(t.who).name)}</td>
-        <td>${short(t.start)}–${short(t.due)}</td>
-        <td><span class="pill ${t.priority}">${PR[t.priority]}</span></td>
-        <td><span class="st ${st}"><i></i>${ST[st]}</span></td>
+        <td class="c-title ${t.done ? "done-t" : ""}">${esc(t.title)}</td>
+        ${project ? `<td class="opt c-proj">${esc(proj(t.project).name)}</td>` : ""}
+        <td class="c-who">${esc(person(t.who).name)}</td>
+        <td class="c-date">${short(t.start)}–${short(t.due)}</td>
+        <td class="c-pr"><span class="pill ${t.priority}">${PR[t.priority]}</span></td>
+        <td class="c-st"><span class="st ${st}"><i></i>${ST[st]}</span></td>
         <td class="opt">${esc(t.comment)}</td></tr>`; }).join("")}
     </tbody></table>`;
   }
@@ -209,7 +225,7 @@
   const teamStrip = (pid = "pg") => { const t = S.team[pid]; return `<div class="card team-strip"><div class="card-h"><span class="t">${I.team}Team</span><a class="more" href="#/project/${pid}/team">Manage</a></div><div class="card-b"><div class="faces">${t.slice(0, 4).map((id) => av(id)).join("")}${t.length > 4 ? `<span class="more-n">+${t.length - 4}</span>` : ""}<button class="btn btn-ghost btn-sm add-m" data-act="add-member" data-p="${pid}">${I.plus}Add</button></div></div></div>`; };
   function feed(pid) {
     const posts = S.feed.filter((p) => p.project === pid);
-    return `<section class="feed"><button class="toggle-h" data-act="feed-toggle" aria-expanded="${UI.feedOpen}">${I.down}Updated feed <span class="hint" style="margin-left:6px">· posts everyone on the project can see (private messages are in Chat)</span></button>
+    return `<section class="feed"><button class="toggle-h" data-act="feed-toggle" aria-expanded="${UI.feedOpen}">${I.down}Updated feed <span class="hint" style="margin-left:6px"><span class="desk-only">· </span>Posts everyone on the project can see (private messages are in Chat)</span></button>
       ${UI.feedOpen ? `<div class="feed-box">
         ${posts.map((p) => `<div class="post">${av(p.who)}<div><b>${esc(person(p.who).name)}</b><p>${mention(p.text)}</p></div><time>${esc(p.at)}</time></div>`).join("") || '<p class="hint">No posts yet.</p>'}
         <form class="composer" data-form="post" data-p="${pid}">${av(ME)}<input name="text" placeholder="Write an update… use @ to mention someone" aria-label="Write an update" autocomplete="off"><button class="btn btn-pri btn-sm" type="submit">Post</button></form>
@@ -337,7 +353,7 @@
     const cur = tabs.find(([k]) => k === UI.taskTab) || tabs[0];
     return `${top("Tasks")}<div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="seg" role="tablist">${tabs.map(([k, l, list]) => `<button role="tab" aria-pressed="${UI.taskTab === k}" data-act="task-tab" data-k="${k}">${l} (${list.length})</button>`).join("")}</div><button class="btn btn-pri" data-act="new-task">${I.plus}New task</button></div>
-      <section class="card"><div class="card-h"><span class="t">${cur[1]}</span><span class="hint">Tick the circle to complete a task · click a row to edit</span></div><div class="card-b" style="display:grid;gap:10px">${filters()}${taskTable(applyFilters(cur[2]))}</div></section>
+      <section class="card"><div class="card-h"><span class="t">${cur[1]}</span><span class="hint desk-only">Tick the circle to complete a task · click a row to edit</span></div><div class="card-b" style="display:grid;gap:10px">${filters()}${taskTable(applyFilters(cur[2]))}</div></section>
       ${teamStrip("pg")}
     </div>`;
   };
@@ -349,9 +365,9 @@
     return `${top("Inbox")}<div class="wrap">
       <section class="card"><div class="card-h"><div class="tabs2"><button data-act="mailbox" data-k="in" aria-pressed="${UI.mailBox === "in"}">My Inbox ${unreadMail() ? `(${unreadMail()})` : ""}</button><button data-act="mailbox" data-k="sent" aria-pressed="${UI.mailBox === "sent"}">Sent</button></div><button class="btn btn-pri btn-sm" data-act="compose">${I.plus}New message</button></div>
         <div class="card-b">${list.length ? `<table class="mail"><tbody>${list.map((m) => `<tr class="${m.unread ? "unread" : ""}" data-act="mail" data-id="${m.id}">
-          <td style="width:36px"><button class="star ${m.star ? "on" : ""}" data-act="star" data-id="${m.id}" aria-label="${m.star ? "Unstar" : "Star"}">${I.star}</button></td>
-          <td style="width:150px">${m.box === "sent" ? "To: " + esc(person(m.to).name) : esc(person(m.from).name)}</td><td style="width:200px">${esc(m.subject)}</td><td style="color:var(--ink-2);font-weight:400">${esc(m.body.slice(0, 60))}…</td><td style="width:60px;font-weight:400">${esc(m.at)}</td>
-          <td style="width:110px"><div class="acts"><button data-act="mail-read" data-id="${m.id}" aria-label="Mark ${m.unread ? "read" : "unread"}" title="Mark ${m.unread ? "read" : "unread"}">${I.mail}</button><button data-act="mail-del" data-id="${m.id}" aria-label="Delete" title="Delete">${I.trash}</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing here.</div>'}
+          <td class="m-star" style="width:36px"><button class="star ${m.star ? "on" : ""}" data-act="star" data-id="${m.id}" aria-label="${m.star ? "Unstar" : "Star"}">${I.star}</button></td>
+          <td class="m-from" style="width:150px">${m.box === "sent" ? "To: " + esc(person(m.to).name) : esc(person(m.from).name)}</td><td class="m-sub" style="width:200px">${esc(m.subject)}</td><td class="m-body" style="color:var(--ink-2);font-weight:400">${esc(m.body.slice(0, 60))}…</td><td class="m-at" style="width:60px;font-weight:400">${esc(m.at)}</td>
+          <td class="m-acts-c" style="width:110px"><div class="acts"><button data-act="mail-read" data-id="${m.id}" aria-label="Mark ${m.unread ? "read" : "unread"}" title="Mark ${m.unread ? "read" : "unread"}">${I.mail}</button><button data-act="mail-del" data-id="${m.id}" aria-label="Delete" title="Delete">${I.trash}</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing here.</div>'}
         ${open ? `<div class="compose" style="margin-top:10px"><p style="margin:0 0 4px;font-weight:600">${esc(open.subject)}</p><p class="hint" style="margin:0 0 10px">${open.box === "sent" ? "To " + esc(person(open.to).name) : "From " + esc(person(open.from).name)} · ${esc(open.at)}</p><p style="margin:0 0 12px">${esc(open.body)}</p>${open.box === "in" ? `<form data-form="reply" data-id="${open.id}"><textarea name="text" placeholder="Write a reply…" aria-label="Reply"></textarea><div class="bar"><span class="hint">Reply to ${esc(person(open.from).name)}</span><button class="btn btn-pri btn-sm" type="submit">${I.send}Send</button></div></form>` : ""}</div>` : ""}
         </div></section>
       ${teamStrip("pg")}
@@ -385,10 +401,13 @@
 
   /* chat window (private messages; the Feed is project-wide) */
   function chat() {
+    const old = $(".chat"), oldIn = old && old.querySelector(".chat-in input");
+    const draft = oldIn && old.dataset.id === UI.chat ? oldIn.value : "", typing = !!oldIn && document.activeElement === oldIn;
+    $(".top-chat")?.classList.toggle("dot", S.chats.some((x) => x.unread));
     document.querySelectorAll(".chat").forEach((n) => n.remove());
     if (!UI.chat) return;
     const c = document.createElement("section"); c.className = "chat"; c.setAttribute("aria-label", "Chat");
-    const conv = S.chats.find((x) => x.id === UI.chat);
+    const conv = S.chats.find((x) => x.id === UI.chat); c.dataset.id = UI.chat;
     const head = `<div class="chat-top"><div class="dots3"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>${av(ME)}<span class="sp"></span>${conv ? `<button class="icon-btn" data-act="chat-back" aria-label="Back to chats">${I.left}</button>` : `<button class="icon-btn" data-act="new-chat" aria-label="New chat" title="New chat">${I.group}</button>`}<button class="icon-btn" data-act="chat-close" aria-label="Close chat">${I.down}</button></div>`;
     if (!conv) {
       c.innerHTML = `${head}<div class="chat-search"><input type="search" placeholder="Search" aria-label="Search chats" data-act="chat-search"></div><div class="chat-list">
@@ -399,7 +418,7 @@
     }
     document.body.appendChild(c);
     const m = $("#msgs"); if (m) m.scrollTop = m.scrollHeight;
-    const inp = c.querySelector(".chat-in input"); inp && inp.focus();
+    const inp = c.querySelector(".chat-in input"); if (inp) { inp.value = draft; if (typing || !PHONE.matches) inp.focus(); }
   }
   const REPLIES = ["On it!", "Sounds good 👍", "Let's discuss at the stand-up", "Thanks, Maya!", "Sending it over in 5 min", "Great, I'll update the task"];
 
@@ -410,8 +429,10 @@
     $("#main").innerHTML = fn(a, b);
     side(); rail();
     $("#main").scrollTop = 0;
+    const on = $('#main .seg [aria-pressed="true"]'); // keep the chosen tab visible when tabs scroll sideways
+    if (on) { const s = on.parentNode, b = on.getBoundingClientRect(), w = s.getBoundingClientRect(); s.scrollLeft = b.left - w.left - (w.width - b.width) / 2; }
   }
-  function refresh() { const y = $("#main").scrollTop; route(); $("#main").scrollTop = y; if (UI.drawer) drawer(); }
+  function refresh() { const y = $("#main").scrollTop, rows = () => [...document.querySelectorAll("#main .filters, #main .projects")], xs = rows().map((n) => n.scrollLeft); route(); rows().forEach((n, k) => { n.scrollLeft = xs[k] || 0; }); $("#main").scrollTop = y; if (UI.drawer) drawer(); }
 
   /* =================== modals =================== */
   function taskForm(t, pid) {
@@ -440,17 +461,20 @@
     const el = e.target.closest("[data-act]");
     if (!el) { if (!e.target.closest(".menu")) document.querySelectorAll(".menu").forEach((n) => n.remove()); return; }
     const act = el.dataset.act, id = el.dataset.id;
+    if (act !== "nav" && act !== "grp" && el.closest("#side")) nav(false);
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     switch (act) {
       case "close": closeModal(); break;
+      case "nav": nav(!$("#shell").classList.contains("nav-open")); break;
       case "go": go(el.dataset.h); break;
-      case "collapse": S.collapsed = !S.collapsed; save(); side(); break;
-      case "grp": UI.open[el.dataset.k] = !UI.open[el.dataset.k]; side(); break;
+      case "collapse": if (COMPACT.matches) UI.menuOpen = !UI.menuOpen; else { S.collapsed = !S.collapsed; save(); } side(); break;
+      case "grp": if (isCollapsed()) { if (COMPACT.matches) UI.menuOpen = true; else { S.collapsed = false; save(); } UI.open[el.dataset.k] = false; }
+        UI.open[el.dataset.k] = !UI.open[el.dataset.k]; side(); break;
       case "settings": modal(`<h2>Settings</h2><p class="sub-t">Demo workspace</p><div class="m-acts" style="justify-content:space-between"><button class="btn btn-ghost" data-act="reset">Reset demo data</button><button class="btn btn-pri" data-act="close">Done</button></div>`); break;
       case "reset": S = seed(); save(); closeModal(); UI.chat = null; chat(); route(); toast("Demo data restored"); break;
       case "create": {
         const r = el.getBoundingClientRect(); document.querySelectorAll(".menu").forEach((n) => n.remove());
-        const m = document.createElement("div"); m.className = "menu"; m.style.left = r.left + "px"; m.style.top = r.bottom + 6 + "px"; m.setAttribute("role", "menu");
+        const m = document.createElement("div"); m.className = "menu menu-create"; m.style.left = r.left + "px"; m.style.top = r.bottom + 6 + "px"; m.setAttribute("role", "menu");
         m.innerHTML = `<button data-act="new-task">New task</button><button data-act="new-project">New project</button><button data-act="new-meet">Meeting</button><button data-act="compose">Message</button><button data-act="upload" data-p="pg">Upload a file</button>`;
         document.body.appendChild(m); stop(); return;
       }
@@ -492,7 +516,7 @@
 
       /* inbox */
       case "mailbox": UI.mailBox = el.dataset.k; UI.mail = null; refresh(); break;
-      case "mail": { const m = S.inbox.find((x) => x.id === id); m.unread = false; UI.mail = UI.mail === id ? null : id; save(); refresh(); break; }
+      case "mail": { const m = S.inbox.find((x) => x.id === id); m.unread = false; UI.mail = UI.mail === id ? null : id; save(); refresh(); if (UI.mail && PHONE.matches) $("#main .compose").scrollIntoView({ block: "center" }); break; }
       case "star": { stop(); const m = S.inbox.find((x) => x.id === id); m.star = !m.star; save(); refresh(); return; }
       case "mail-read": { stop(); const m = S.inbox.find((x) => x.id === id); m.unread = !m.unread; save(); refresh(); return; }
       case "mail-del": { stop(); const k = S.inbox.findIndex((x) => x.id === id), m = S.inbox[k]; S.inbox.splice(k, 1); if (UI.mail === id) UI.mail = null; save(); refresh(); toast("Message deleted", () => { S.inbox.splice(k, 0, m); save(); refresh(); }); return; }
@@ -536,7 +560,7 @@
     if (kind === "note") { if (!v.text.trim() && !v.title.trim()) return; S.notes.unshift({ id: uid("n"), title: v.title.trim() || "Note", text: v.text.trim() }); save(); drawer(); }
     if (kind === "chat") {
       const c = S.chats.find((x) => x.id === UI.chat); const text = v.text.trim(); if (!text) return;
-      c.msgs.push({ who: ME, text, at: hhmm() }); c.last = text; c.at = hhmm(); save(); chat();
+      c.msgs.push({ who: ME, text, at: hhmm() }); c.last = text; c.at = hhmm(); save(); f.reset(); chat();
       const who = c.with === "pg-team" ? "sarah" : c.with;
       const ty = $("#typing"); if (ty) ty.textContent = `${person(who).name.split(" ")[0]} is typing…`;
       setTimeout(() => { const r = REPLIES[Math.floor(Math.random() * REPLIES.length)]; c.msgs.push({ who, text: r, at: hhmm() }); c.last = r; save(); if (UI.chat === c.id) chat(); else c.unread++; }, 1400);
@@ -545,9 +569,11 @@
   document.addEventListener("input", (e) => {
     if (e.target.dataset.act === "chat-search") { const q = e.target.value.toLowerCase(); document.querySelectorAll(".chat-row[data-id]").forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(q); }); }
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (ov.innerHTML) closeModal(); else if (document.querySelector(".menu")) document.querySelectorAll(".menu").forEach((n) => n.remove()); else if (UI.drawer) { UI.drawer = null; drawer(); } } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("#shell").classList.contains("nav-open")) nav(false); else if (ov.innerHTML) closeModal(); else if (document.querySelector(".menu")) document.querySelectorAll(".menu").forEach((n) => n.remove()); else if (UI.drawer) { UI.drawer = null; drawer(); } } });
 
-  window.addEventListener("hashchange", () => { UI.mail = null; UI.folder = ""; route(); });
+  window.addEventListener("hashchange", () => { UI.mail = null; UI.folder = ""; nav(false); document.querySelectorAll(".menu").forEach((n) => n.remove()); if (PHONE.matches && UI.drawer) { UI.drawer = null; drawer(); } route(); });
+  [PHONE, COMPACT].forEach((q) => q.addEventListener("change", () => { UI.menuOpen = false; nav(false); side(); }));
+  $("#side").addEventListener("click", (e) => { if (e.target.closest("a")) { nav(false); if (UI.menuOpen) { UI.menuOpen = false; side(); } } });
   if (!location.hash) history.replaceState(null, "", "#/dashboard");
   route();
 })();
