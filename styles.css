@@ -462,7 +462,7 @@ img { display: block; }
   .card[data-fold] .t { flex: 1; min-width: 0; min-height: 40px; }
   .fold svg { transition: transform .2s; }
   .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
-  .folded > .card-b { display: none; }
+  .folded > .card-b { display: none !important; } /* some cards set display inline */
   .btn-sm { height: 36px; }
 
   /* dashboard */

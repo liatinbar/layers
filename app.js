@@ -327,7 +327,7 @@
     }
     if (sub === "team") {
       const t = S.team[pid];
-      body = `<section class="card"><div class="card-h"><span class="t" style="color:var(--pri)">Project Team</span><button class="btn btn-pri btn-sm" data-act="add-member" data-p="${pid}">${I.plus}Add team member</button></div><div class="card-b" style="padding:0"><div class="team-grid">
+      body = `<section class="card"><div class="card-h"><span class="t" style="color:var(--pri)">Project Team</span><button class="btn btn-pri btn-sm" data-act="add-member" data-p="${pid}">${I.plus}<span>Add<span class="desk-only"> team</span> member</span></button></div><div class="card-b" style="padding:0"><div class="team-grid">
         <div class="members">${t.map((id) => { const m = person(id), mt = S.tasks.filter((x) => x.who === id); return `<div class="member">${id !== "maya" ? `<button class="rm" data-act="rm-member" data-p="${pid}" data-id="${id}" aria-label="Remove ${esc(m.name)} from ${esc(p.name)}">${I.x}</button>` : ""}${av(id)}<b>${esc(m.name.split(" ")[0])} ${esc(m.name.split(" ")[1][0])}.</b><span class="role">${esc(m.role)}</span><div class="handle">${esc(m.handle)}</div><div class="stats"><span><b>${Object.keys(S.team).filter((k) => S.team[k].includes(id)).length}</b>Projects</span><span><b>${mt.filter((x) => !x.done).length}</b>Open tasks</span><span><b>${mt.filter((x) => status(x) === "overdue").length}</b>Overdue</span></div></div>`; }).join("")}
           <button class="member add" data-act="add-member" data-p="${pid}"><span>+</span>Add team member</button></div>
         <div class="roster"><h3>Total team members <b>${t.length}</b></h3><ul>${t.map((id) => `<li><div>${esc(person(id).name)}<br><span>${esc(person(id).role)}</span></div><span>${esc(person(id).handle)}</span></li>`).join("")}</ul></div>
@@ -422,13 +422,12 @@
   }
   const REPLIES = ["On it!", "Sounds good 👍", "Let's discuss at the stand-up", "Thanks, Maya!", "Sending it over in 5 min", "Great, I'll update the task"];
 
-  /* phones: cards on the long overview pages can be folded; the choice is remembered */
+  /* phones: every titled card can be folded; the choice is remembered */
   function foldable() {
     const [name = "dashboard", , sub] = location.hash.replace(/^#\/?/, "").split("/");
-    if (!["dashboard", "projects"].includes(name) && !(name === "project" && !sub)) return;
     document.querySelectorAll("#main .card").forEach((c) => {
       const h = c.querySelector(":scope > .card-h"), t = h && h.querySelector(".t"); if (!t || h.querySelector(".fold")) return;
-      const label = t.textContent.trim(), key = `${name}:${label}`, shut = !!(S.fold && S.fold[key]);
+      const label = t.textContent.trim(), key = `${name}${sub ? "/" + sub : ""}:${label}`, shut = !!(S.fold && S.fold[key]);
       c.classList.toggle("folded", shut); c.dataset.fold = key; t.dataset.act = "fold";
       h.insertAdjacentHTML("beforeend", `<button class="icon-btn fold phone-only" data-act="fold" aria-expanded="${!shut}" aria-label="Show ${esc(label)}">${I.down}</button>`);
     });
