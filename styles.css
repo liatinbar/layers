@@ -63,13 +63,13 @@ img { display: block; }
 .sub a:hover, .sub a[aria-current="page"] { background: var(--panel); color: var(--pri); }
 .sub i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .nav-gap { flex: 1; min-height: 20px; }
-.side-foot { display: flex; align-items: center; gap: 20px; padding-left: 0; }
-.me { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--lav); }
+.side-foot { display: flex; align-items: center; gap: 14px; padding-left: 2px; }
+.me { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--lav); }
 .me img, .av img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.2); }
 .collapsed .brand span, .collapsed .nav .lbl, .collapsed .nav .badge, .collapsed .nav .chev, .collapsed .sub, .collapsed .btn-txt, .collapsed .side-foot .btn span { display: none; }
 .collapsed .create-row { flex-direction: column; gap: 12px; }
 .collapsed .nav a, .collapsed .nav button { grid-template-columns: 34px; }
-.collapsed .side-foot { flex-direction: column; gap: 12px; }
+.collapsed .side-foot { flex-direction: column; gap: 12px; padding-left: 0; }
 .collapsed .side-foot .btn, .collapsed .create-row .btn { padding: 0 10px; }
 
 /* ---------- main ---------- */
@@ -411,7 +411,7 @@ img { display: block; }
   .collapsed .create-row { margin-left: 0; }
   .nav a, .nav button { height: 38px; }
   .nav-gap { min-height: 8px; }
-  .collapsed .me { width: 40px; height: 40px; } .collapsed .side-foot { gap: 8px; }
+  .collapsed .side-foot { gap: 8px; }
   .rail { padding-top: 84px; }
 }
 
