@@ -180,7 +180,7 @@
         ${a("tasks", I.check, "Tasks", `<span class="badge">${openCount()}</span>`)}
         ${a("inbox", I.bell, "Inbox", `<span class="badge">${unreadMail()}</span>`)}
       </nav>
-      <div class="nav-gap"></div>
+      <div class="nav-gap near"></div>
       <nav class="nav" aria-label="Workspace">
         ${a("projects", I.proj, "Projects")}
         ${grp("teams", I.team, "Teams", PROJECTS.map((p) => `<a href="#/project/${p.id}/team"><i style="background:${p.g}"></i>${p.name} team</a>`).join(""))}
@@ -192,7 +192,7 @@
         <button data-act="drawer" data-k="notes">${I.notes}<span class="lbl">Notes</span></button>
         <button data-act="help">${I.help}<span class="lbl">Help</span></button>
       </nav>
-      <div class="nav-gap" style="max-height:60px"></div>
+      <div class="nav-gap"></div>
       <div class="side-foot"><span class="me">${av(ME).replace('class="av "', 'class="av" style="width:100%;height:100%;box-shadow:none"')}</span><button class="btn btn-pri" data-act="chat">${I.chat}<span>Chat</span></button></div>`;
     $("#shell").classList.toggle("collapsed", isCollapsed());
     $("#shell").classList.toggle("compact", COMPACT.matches && !PHONE.matches);
