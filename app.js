@@ -206,7 +206,17 @@
   function rail() {
     $("#rail").innerHTML = `<button class="icon-btn" data-act="drawer" data-k="schedule" aria-label="Schedule" aria-pressed="${UI.drawer === "schedule"}" title="Schedule">${I.cal}</button><button class="icon-btn" data-act="drawer" data-k="notes" aria-label="Notes" aria-pressed="${UI.drawer === "notes"}" title="Notes">${I.notes}</button>`;
   }
-  const top = (title) => `<header class="top"><a class="top-logo phone-only" href="#/dashboard" aria-label="Layers home"><img src="assets/icon.svg" alt=""></a><h1>${title}</h1><div class="top-r"><button class="btn btn-pri desk-only" data-act="help">${I.help}Help</button><button class="space" data-act="space" aria-haspopup="menu"><span>${esc(S.space)}</span> ${I.down}</button><button class="icon-btn top-chat phone-only ${S.chats.some((c) => c.unread) ? "dot" : ""}" data-act="chat" aria-label="Chat">${I.chat}</button></div></header>`;
+  /* phones: pages outside the bottom bar get a back arrow instead of the logo. A project (any tab) goes back to the page it was opened from */
+  const MAIN = { dashboard: "Dashboard", tasks: "Tasks", inbox: "Inbox" }, NAMES = { ...MAIN, projects: "Projects", clients: "Clients" };
+  let cameFrom = "dashboard";
+  const topLeft = () => {
+    const name = location.hash.replace(/^#\/?/, "").split("/")[0] || "dashboard";
+    if (NAMES[name]) cameFrom = name;
+    if (MAIN[name] || !V[name]) return `<a class="top-logo phone-only" href="#/dashboard" aria-label="Layers home"><img src="assets/icon.svg" alt=""></a>`;
+    const to = name === "project" ? cameFrom : "dashboard";
+    return `<a class="top-back phone-only" href="#/${to}" aria-label="Back to ${NAMES[to]}">${I.left}</a>`;
+  };
+  const top = (title) => `<header class="top">${topLeft()}<h1>${title}</h1><div class="top-r"><button class="btn btn-pri desk-only" data-act="help">${I.help}Help</button><button class="space" data-act="space" aria-haspopup="menu"><span>${esc(S.space)}</span> ${I.down}</button><button class="icon-btn top-chat phone-only ${S.chats.some((c) => c.unread) ? "dot" : ""}" data-act="chat" aria-label="Chat">${I.chat}</button></div></header>`;
 
   /* =================== shared blocks =================== */
   function taskTable(list, { project = true } = {}) {
